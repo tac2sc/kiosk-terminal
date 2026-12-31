@@ -21,6 +21,7 @@ These commands are **not part of the build**. Before proceeding, confirm rights,
 
 ```bash
 set -euo pipefail
+test "$(gh api user --jq .login)" = tac2sc
 test "$(git branch --show-current)" = public-v0.2.0
 test -z "$(git status --porcelain)"
 test "$(git remote get-url --push origin)" = https://github.com/tac2sc/kiosk-terminal.git
@@ -28,16 +29,16 @@ git log --format='%h %an <%ae> %s' HEAD
 git ls-remote origin refs/heads/main refs/tags/v0.2.0
 bash tools/verify.sh 0.2.0
 gh repo edit tac2sc/kiosk-terminal --description 'Live tmux terminal monitoring over SSH on native Kiosk Satellite dashboards, with ANSI colors, auto-scaling and multi-host support.'
-git push origin HEAD:refs/heads/main
+git push --no-follow-tags origin HEAD:refs/heads/main
 # Wait for Candidate checks on this commit before continuing.
 gh run list --repo tac2sc/kiosk-terminal --workflow ci.yml --commit "$(git rev-parse HEAD)"
 git tag v0.2.0 HEAD
-git push origin refs/tags/v0.2.0
+git push --no-follow-tags origin refs/tags/v0.2.0
 gh release create v0.2.0 --repo tac2sc/kiosk-terminal --verify-tag --latest --title 'Kiosk Terminal v0.2.0' --notes-file docs/release-notes.md
 gh run list --repo tac2sc/kiosk-terminal --workflow build.yml
 ```
 
-Wait for **Release** to finish. It uses `github.token`, not a PAT, and the GitHub Actions bot attaches all three assets. Never attach files manually. Only retry the exact same tag for an upload failure; publish a new version for different bytes. Confirm uploader, hashes, tagged README, GitHub license detection and install via Preview. Then check the **current** upstream rules:
+Wait for **Release** to finish. It uses `github.token`, not a PAT, and the GitHub Actions bot attaches all three assets. Never attach files manually. The workflow fetches the public event commit by exact SHA and refuses to overwrite assets. Retry only when no assets were uploaded. For partial uploads stop and independently verify existing bytes and uploader before planning recovery; publish a new version for different bytes. Confirm uploader, hashes, tagged README, GitHub license detection and install via Preview. Then check the **current** upstream rules:
 
 ```bash
 gh release view v0.2.0 --repo tac2sc/kiosk-terminal --json assets,tagName,isDraft,isPrerelease

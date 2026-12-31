@@ -35,7 +35,7 @@ final class Monitor {
         if (dead) return;
         Options.Target t = new Options.Target(settings, value.server);
         boolean serverChange = options == null || options.server != value.server
-            || t.port != target.port || !t.host.equals(target.host)
+            || !t.slotIssue.equals(target.slotIssue) || t.port != target.port || !t.host.equals(target.host)
             || !t.user.equals(target.user) || !t.password.equals(target.password);
         boolean paneChange = options == null || !options.pane.equals(value.pane);
         target = t;
@@ -50,7 +50,11 @@ final class Monitor {
     synchronized void navigate(int step) {
         if (!dead && !blocked && options.pane.isEmpty()) {
             cycle += step;
-            reset();
+            // Same source: keep its session and last frame. Don't bypass reconnect backoff.
+            if (connection != null) {
+                next = now();
+                tick(next);
+            }
         }
     }
 
@@ -94,6 +98,10 @@ final class Monitor {
             return;
         }
         if (blocked || time < next) return;
+        if (!target.slotIssue.isEmpty()) {
+            block(target.slotIssue);
+            return;
+        }
         if (options.server < 1 || options.server > 4 || !target.valid()) {
             block("Check SSH server, port and user in plugin settings");
             return;
@@ -137,6 +145,7 @@ final class Monitor {
                 if (connection == token && !dead) {
                     if (stop != null) block(stop);
                     else if (result == null) retry(transientError);
+                    else if (index != cycle) tick(now()); // Fetch the latest selection, never publish the old one.
                     else {
                         current = result;
                         failures = 0;

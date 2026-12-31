@@ -80,11 +80,20 @@ final class Ssh implements Monitor.Connection, SocketFactory {
                 : "SSH host key rejected. Verify independently.");
         } catch (JSchException e) {
             // This pinned JSch reports exhausted authentication as a plain JSchException.
-            if (e.getClass() == JSchException.class && String.valueOf(e.getMessage()).startsWith("Auth ")) {
+            if (authenticationFailure(e)) {
                 throw new Monitor.Blocked("SSH authentication failed. Check settings.");
             }
             throw e;
         }
+    }
+
+    static boolean authenticationFailure(JSchException e) {
+        if (e instanceof JSchSessionDisconnectException) {
+            // RFC 4253 section 11.1: cancelled, no methods left, illegal user.
+            int reason = ((JSchSessionDisconnectException) e).getReasonCode();
+            return reason == 13 || reason == 14 || reason == 15;
+        }
+        return e.getClass() == JSchException.class && String.valueOf(e.getMessage()).startsWith("Auth ");
     }
 
     static boolean validPane(String id) { return id.matches("%[0-9]{1,10}"); }

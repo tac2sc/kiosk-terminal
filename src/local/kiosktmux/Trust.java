@@ -22,6 +22,39 @@ final class Trust {
         return new File(dir, "ssh-trust-" + digest(endpoint.getBytes(StandardCharsets.UTF_8), Base64.URL_SAFE));
     }
 
+    // Host settings are saved one field at a time. Bind each password-bearing
+    // slot to its destination independently of renderer existence and TOFU.
+    // Neither the saved endpoint digest nor the cleared marker uses password data.
+    static synchronized boolean authorizeSlot(File dir, int slot, Options.Target target) throws Exception {
+        if (dir == null || !dir.isDirectory()) throw new IOException("Missing plugin storage");
+        File file = new File(dir, "ssh-slot-" + slot);
+        boolean empty = target.password.isEmpty();
+        if (empty && !file.exists()) return true; // Preserve never-passworded configurations.
+        // Bind before the username is complete; fields arrive in separate saves.
+        String binding = "bound:" + digest(target.endpoint.getBytes(StandardCharsets.UTF_8), Base64.URL_SAFE);
+        if (!file.createNewFile()) {
+            if (!file.isFile()) throw new IOException("Invalid slot record");
+            if (file.length() > 64) throw new IOException("Oversized slot record");
+            byte[] data = new byte[(int) Math.min(64L, file.length())];
+            try (DataInputStream in = new DataInputStream(new FileInputStream(file))) {
+                in.readFully(data);
+                if (in.read() != -1) throw new IOException("Unexpected slot data");
+            }
+            String saved = new String(data, StandardCharsets.US_ASCII);
+            if (saved.equals("cleared")) {
+                if (empty) return false;
+            } else if (!empty) {
+                // A partial write is not a valid authorization.
+                return saved.equals(binding);
+            }
+        }
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write((empty ? "cleared" : binding).getBytes(StandardCharsets.US_ASCII));
+            out.getFD().sync();
+        }
+        return !empty;
+    }
+
     static synchronized boolean check(File dir, String endpoint, byte[] key) throws Exception {
         if (dir == null || !dir.isDirectory() || key == null || key.length == 0) {
             throw new IOException("Invalid trust input");

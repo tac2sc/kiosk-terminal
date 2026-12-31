@@ -8,6 +8,12 @@ The host runs plugins in-process. Install only software and updates you trust. T
 
 The only intended remote operations are `tmux list-panes -a -F '#{pane_id} #{session_name}:#{window_index}.#{pane_index}'` and `tmux capture-pane -p -e -t %N`, where `%N` is a validated ID. No input, attach, resize, file transfer or forwarding is requested. This does not make a general SSH account read-only. Restrict access on the server and use a unique credential and a dedicated account that sees only the intended panes. Never reuse an existing password when changing a slot's destination.
 
+## Changing one server slot
+
+The host can save the address, port, user and password separately. With the plugin enabled and the card off screen, **clear the saved password first**, wait for the save, set the destination and then enter its own password. A slot that has held a password will not automatically authenticate to a different host or port. Simply replacing the password in that state is insufficient: the plugin must observe an empty value first. Changes made while disabled may require repeating that clear after enabling. The clear does not remove the server's host-key pin.
+
+Each `ssh-slot-N` file records a SHA-256 digest of the lowercased host and port or a cleared marker, not a password or password digest. Never-passworded configurations retain their existing behavior. At first start after upgrading from an older build, missing bindings are initialized from the current settings; verify these settings before upgrading. The plugin cannot detect changes made before its first observation, distinguish deliberate password reuse, or defend against local storage deletion or tampering by trusted in-process code. Treat storage reset as re-enrollment of both destination bindings and host keys.
+
 ## First use and recovery
 
 1. Check the exact host spelling and port against a trusted source before enabling a card. TOFU accepts the first successfully negotiated raw host key **before user authentication**, even if login subsequently fails. A first-connection impersonator can receive the password. Do not enroll on an untrusted network. No manual fingerprint is required; there is no accept-changed-key switch.

@@ -6,6 +6,8 @@ import java.util.List;
 /** Parsed on the worker and published as a unit. Never mutate a published grid. */
 final class Snapshot {
     static final Snapshot WAITING = new Snapshot("Kiosk Terminal", "Waiting for SSH");
+    // Render caches retain this identity, not hidden terminal text or cells.
+    final Object revision = new Object();
     final String header, text;
     final List<List<Ansi.Cell>> rows;
     final int columns;

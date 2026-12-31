@@ -35,10 +35,31 @@ public final class Plugin implements KioskPlugin {
         for (Terminal card : cards) card.monitor.tick(Monitor.now());
     }
 
-    @Override public synchronized void configure(Map<String, Object> values) {
-        if (stopped) return;
-        settings = new HashMap<>(values);
-        for (Terminal card : cards) card.monitor.configure(settings, card.options);
+    @Override public void configure(Map<String, Object> values) {
+        // The SDK serializes settings callbacks. Do not hold the card lock across disk I/O.
+        Map<String, Object> checked = checkedSettings(trustDir, values);
+        synchronized (this) {
+            if (stopped) return;
+            settings = checked;
+            for (Terminal card : cards) card.monitor.configure(settings, card.options);
+        }
+    }
+
+    static Map<String, Object> checkedSettings(File dir, Map<String, Object> values) {
+        Map<String, Object> checked = new HashMap<>(values);
+        for (int slot = 1; slot <= 4; slot++) {
+            String issue = null;
+            try {
+                if (!Trust.authorizeSlot(dir, slot, new Options.Target(values, slot))) {
+                    issue = "Check destination. Clear and save a new slot password.";
+                }
+            } catch (Exception e) {
+                issue = "Cannot verify SSH slot storage";
+            }
+            checked.put("slotIssue" + slot, issue);
+            if (issue != null) checked.remove("password" + slot);
+        }
+        return checked;
     }
 
     @Override public void execute(String command, Map<String, Object> args) { }
@@ -62,7 +83,7 @@ public final class Plugin implements KioskPlugin {
         private String overrideMode;
         private int width, height;
         private volatile boolean dead;
-        volatile Snapshot drawn;
+        private volatile Object drawn;
 
         Terminal(Map<String, Object> a) { update(a); }
 
@@ -127,6 +148,8 @@ public final class Plugin implements KioskPlugin {
                     panY = Geometry.clamp(panY - dy / h);
                 } else if (swipeX || !swipeY) {
                     monitor.navigate(swipeX && dx > 0 ? -1 : 1);
+                    s.requestFrame();
+                    return; // A new snapshot revision will invalidate the canvas.
                 }
                 drawn = null;
                 s.requestFrame();
@@ -137,12 +160,12 @@ public final class Plugin implements KioskPlugin {
             if (dead) return;
             Snapshot snap = monitor.frame(Monitor.now());
             int w = s.width(), h = s.height();
-            if (drawn != snap || width != w || height != h) {
+            if (drawn != snap.revision || width != w || height != h) {
                 Canvas c = s.lockCanvas();
                 if (c != null) {
                     try {
                         Renderer.draw(c, snap, options, mode(), status(), menu, panX, panY);
-                        drawn = snap;
+                        drawn = snap.revision;
                         width = w;
                         height = h;
                     } finally {

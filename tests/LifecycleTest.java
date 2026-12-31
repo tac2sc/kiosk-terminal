@@ -33,7 +33,67 @@ public class LifecycleTest {
         public long frameIntervalNanos() { return 0; }
     }
 
+    private static void endpointChanges() throws Exception {
+        var dir = java.nio.file.Files.createTempDirectory("slots");
+        String first = UUID.randomUUID().toString();
+        var values = new HashMap<String, Object>(Map.of("host1", "one.example", "user1", "viewer",
+            "password1", first, "host2", "two.example", "user2", "viewer", "password2", UUID.randomUUID().toString()));
+        Options options = new Options(Map.of());
+        var settings = Plugin.checkedSettings(dir.toFile(), values);
+        assert new Options.Target(settings, 1).valid();
+        var slot = dir.resolve("ssh-slot-1");
+        assert !java.nio.file.Files.readString(slot).contains(first);
+        var connections = new ArrayList<Fake>();
+        Monitor m = new Monitor(Runnable::run, () -> {
+            Fake f = new Fake();
+            connections.add(f);
+            return f;
+        });
+        m.configure(settings, options);
+        long time = Monitor.now() + 100;
+        m.frame(time);
+        m.tick(time);
+        assert connections.size() == 1;
+        m.navigate(1);
+        assert m.frame(time).text.equals(":1") && connections.size() == 1;
+        values.put("host1", "two.example"); // host saved, previous password still present
+        settings = Plugin.checkedSettings(dir.toFile(), values);
+        assert !settings.containsKey("password1") && new Options.Target(settings, 2).valid();
+        m.configure(settings, options);
+        assert m.frame(time) == Snapshot.WAITING;
+        m.tick(time);
+        m.navigate(1);
+        m.tick(time);
+        assert connections.get(0).closed && connections.size() == 1;
+        assert m.frame(time).text.contains("Clear");
+        m.destroy();
+        // Simulate a restart from just the saved files and host settings.
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        values.put("password1", UUID.randomUUID().toString()); // no observed clear
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        values.put("host1", "ONE.example");
+        assert new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        values.put("port1", 2222);
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        values.put("password1", "");
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid(); // still cleared after restart
+        values.put("password1", UUID.randomUUID().toString());
+        assert new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        values.put("host3", "one.example");
+        values.put("password3", first);
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 3).valid();
+        values.put("host3", "two.example");
+        values.put("user3", "viewer");
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 3).valid();
+        java.nio.file.Files.writeString(slot, "bound:");
+        assert !new Options.Target(Plugin.checkedSettings(dir.toFile(), values), 1).valid();
+        assert !new Options.Target(Plugin.checkedSettings(slot.toFile(), values), 1).valid();
+        System.out.println("Credential destination changes, slot isolation, restart, reset and corrupt storage PASS");
+    }
+
     public static void main(String[] args) throws Exception {
+        endpointChanges();
         Map<String, Object> settings = Map.of("host1", "one.example", "host2", "two.example", "user1", "a", "user2", "b");
         Options a = new Options(Map.of()), b = new Options(Map.of("server", 2.0));
         assert a.server == 1 && a.stretch("fill") == 0 && a.stretch("fit") == 100 && !a.status;
@@ -71,41 +131,56 @@ public class LifecycleTest {
         assert m.frame(now) == Snapshot.WAITING;
         m.tick(now);
         pending.remove().run();
-        assert m.frame(now).header.equals("two.example");
+        Snapshot visible = m.frame(now);
+        assert visible.header.equals("two.example");
+        m.navigate(1);
+        assert pending.size() == 1 && m.frame(now) == visible;
         m.navigate(-1);
-        assert m.frame(now) == Snapshot.WAITING;
-        m.tick(now);
+        m.navigate(-1);
+        assert pending.size() == 1 && !opened.get(1).closed;
+        pending.remove().run(); // Superseded +1 must neither publish nor defer -1.
+        assert m.frame(now) == visible && pending.size() == 1;
         pending.remove().run();
-        assert m.frame(now).text.equals(":-1");
+        assert m.frame(now).text.equals(":-1") && opened.size() == 2;
         m.tick(now + 1600);
-        assert opened.get(2).closed;
-        m.frame(now + 2000);
+        assert opened.get(1).closed;
+        assert m.frame(now + 2000) == Snapshot.WAITING;
         m.tick(now + 2000);
         m.destroy();
         pending.remove().run();
-        assert m.frame(now) == Snapshot.WAITING && opened.get(3).closed;
+        assert m.frame(now) == Snapshot.WAITING && opened.get(2).closed;
 
         AtomicInteger count = new AtomicInteger();
-        Monitor errors = new Monitor(Runnable::run, () -> new Fake() {
+        Monitor errors = new Monitor(pending::add, () -> new Fake() {
             @Override public Snapshot fetch(Options.Target t, String p, int c, Snapshot old) throws Exception {
                 if (count.incrementAndGet() == 1) throw new IOException("untrusted detail");
+                if (count.get() == 2) return new Snapshot(t.host, "recovered");
                 throw new Monitor.Blocked("Check settings");
             }
         });
         errors.configure(settings, new Options(Map.of("pane", "invalid")));
         errors.frame(now);
         errors.tick(now);
-        assert count.get() == 0;
+        assert pending.isEmpty();
         errors.configure(settings, a);
         errors.tick(now);
+        pending.remove().run();
         assert !errors.frame(now).text.contains("untrusted");
+        errors.navigate(1); // No bypass of transport backoff.
         errors.tick(now + 100);
-        assert count.get() == 1;
+        assert pending.isEmpty();
         errors.frame(now + 5000);
         errors.tick(now + 5000);
+        pending.remove().run();
+        assert errors.frame(now + 5000).text.equals("recovered");
+        errors.navigate(1);
+        errors.navigate(1); // A blocking failure still applies to the entire source.
+        pending.remove().run();
+        assert errors.frame(now + 5000).text.equals("Check settings");
+        errors.navigate(-1);
         errors.frame(now + 50000);
         errors.tick(now + 50000);
-        assert count.get() == 2;
+        assert pending.isEmpty() && count.get() == 3;
         errors.destroy();
 
         Plugin plugin = new Plugin();

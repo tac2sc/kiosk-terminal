@@ -9,12 +9,20 @@ import java.security.KeyPairGenerator;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
+import me.jxl.kiosk.plugins.*;
 import org.apache.sshd.server.SshServer;
 import org.apache.sshd.server.command.AbstractCommandSupport;
 
 /** Test-only loopback peer, with ephemeral keys and canned replies, never a shell. */
 public class SshTest {
     public static void main(String[] args) throws Exception {
+        // The pinned library exposes reason codes but not a public constructor.
+        var disconnect = com.jcraft.jsch.JSchSessionDisconnectException.class.getDeclaredConstructor(
+            String.class, int.class, String.class, String.class);
+        disconnect.setAccessible(true);
+        for (int code : new int[]{2, 10, 11, 12, 13, 14, 15}) {
+            assert Ssh.authenticationFailure(disconnect.newInstance("Auth ", code, "remote", "en")) == (code >= 13);
+        }
         File dir = Files.createTempDirectory("pins").toFile();
         String password = UUID.randomUUID().toString();
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
@@ -94,8 +102,49 @@ public class SshTest {
                     throw new AssertionError("late snapshot");
                 } catch (ExecutionException expected) { }
             } finally { pending.cancel(); }
+            settings.put("password1", password);
+            navigation(dir, settings, authenticated, commands);
         }
         System.out.println("SSH loopback: password, reuse, reconnect, pin rejection before auth, storage, cancellation PASS");
+    }
+
+    static void navigation(File dir, Map<String, Object> settings, AtomicInteger authenticated,
+                           List<String> commands) throws Exception {
+        int before = authenticated.get();
+        commands.clear();
+        Plugin plugin = new Plugin();
+        var display = new LifecycleTest.Display();
+        try {
+            plugin.start(new PluginHost() {
+                public String dataDirectory() { return dir.getPath(); }
+                public void publishCardRenderer(String key, CardRenderer.Factory factory) { }
+                public void showWindow(String title, String message, String button) { }
+                public void hideWindow() { }
+                public void log(String message) { }
+            }, settings);
+            var card = plugin.create(Map.of("interval", 5000));
+            for (String expected : List.of("ready", "second", "ready")) {
+                int posts = display.posted;
+                if (posts != 0) {
+                    int end = expected.equals("second") ? 400 : 880;
+                    card.onTouch(display, CardSurface.TOUCH_DOWN, 640, 360);
+                    card.onTouch(display, CardSurface.TOUCH_MOVE, 630, 365);
+                    card.onTouch(display, CardSurface.TOUCH_UP, end, 365);
+                }
+                long deadline = Monitor.now() + 4000;
+                do {
+                    card.onFrame(display, System.nanoTime());
+                    if (display.canvas.labels.equals(List.of(expected))) break;
+                    assert posts == 0 || display.posted == posts : "redrew before the new pane arrived";
+                    assert Monitor.now() < deadline : "missing pane: " + expected;
+                    Thread.sleep(10);
+                } while (true);
+            }
+            assert authenticated.get() == before + 1;
+            assert commands.equals(List.of(Ssh.LIST, Ssh.CAPTURE + "%1", Ssh.LIST, Ssh.CAPTURE + "%2",
+                Ssh.LIST, Ssh.CAPTURE + "%1")) : commands;
+        } finally { plugin.stop(); }
+        System.out.println("Swipe left/right: same SSH session, adjacent captures and atomic redraw PASS");
     }
 
     static void blocked(File dir, Options.Target target, String reason) throws Exception {
