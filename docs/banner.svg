@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="276" viewBox="0 0 1080 276" role="img" aria-label="Kiosk Terminal — Native SSH &amp; Tmux Monitor">
+ <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#315073"/></pattern></defs>
+ <rect width="1080" height="276" rx="24" fill="#0a1528"/>
+ <rect x="820" width="260" height="276" rx="24" fill="url(#grid)"/>
+ <g transform="translate(44 33) scale(.82)">
+  <defs><linearGradient id="tile" x2=".85" y2="1"><stop stop-color="#193653"/><stop offset="1" stop-color="#091124"/></linearGradient></defs>
+  <rect width="256" height="256" rx="58" fill="url(#tile)"/>
+  <path d="M44 64a15 15 0 0 1 15-15h138a15 15 0 0 1 15 15v128a15 15 0 0 1-15 15H59a15 15 0 0 1-15-15Z M44 84h168" fill="none" stroke="#81abff" stroke-width="10"/>
+  <path d="M78 116l32 28-32 28m57 0h40" stroke="#5cf3c1" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="66" cy="67" r="6" fill="#ffbe77"/><circle cx="86" cy="67" r="6" fill="#5cf3c1"/>
+ </g>
+ <text x="292" y="136" font-size="73" font-weight="700" font-family="system-ui,sans-serif" fill="#f5f8ff">Kiosk Terminal</text>
+ <text x="296" y="194" font-size="30" font-family="monospace" fill="#5cf3c1">Native SSH &amp; Tmux Monitor</text>
+ <path d="M890 110l34 28-34 28m56 0h42" fill="none" stroke="#81abff" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/>
+</svg>

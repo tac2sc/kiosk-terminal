@@ -1,1 +1,18 @@
-{"type": "texture", "renderer": "terminal", "touch": true, "args": {"server": "=config.server ?? 1", "pane": "=config.pane ?? ''", "interval": "=config.interval ?? 500", "scale": "=config.scale ?? 'fill'", "status": "=config.status ?? false", "vertical_stretch": "=config.vertical_stretch ?? 0", "horizontal_stretch": "=config.horizontal_stretch ?? 100", "font_scale": "=config.font_scale ?? 100", "vertical_alignment": "=config.vertical_alignment ?? 'center'", "font_weight": "=config.font_weight ?? 'medium'", "diagnostic": "=config.diagnostic ?? false"}}
+{
+  "type": "texture",
+  "renderer": "terminal",
+  "touch": true,
+  "args": {
+    "server": "=config.server ?? 1",
+    "pane": "=config.pane ?? ''",
+    "interval": "=config.interval ?? 500",
+    "scale": "=config.scale ?? 'fill'",
+    "status": "=config.status ?? false",
+    "vertical_stretch": "=config.vertical_stretch ?? 0",
+    "horizontal_stretch": "=config.horizontal_stretch ?? 100",
+    "font_scale": "=config.font_scale ?? 100",
+    "vertical_alignment": "=config.vertical_alignment ?? 'center'",
+    "font_weight": "=config.font_weight ?? 'medium'",
+    "diagnostic": "=config.diagnostic ?? false"
+  }
+}
