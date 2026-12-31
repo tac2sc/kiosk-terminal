@@ -1,3 +1,4 @@
+
 ![Kiosk Terminal — Native SSH & Tmux Monitor](docs/banner.svg)
 
 # Kiosk Terminal
@@ -5,6 +6,12 @@
 **Native SSH & Tmux Monitor** · v0.2.0
 
 Watch live tmux panes on a native Kiosk Satellite dashboard. The card reads snapshots over SSH, renders ANSI colors on a Texture Canvas and scales to the space you give it. It never attaches to or resizes a session, sends keystrokes or uses a WebView. No Home Assistant integration, extra daemon or cloud account is required.
+
+<p align="center">
+  <img src="docs/screenshots/terminal-monitor.png" alt="Live tmux monitoring on Kiosk Satellite" width="100%">
+  <br>
+  <sub>Live SSH &amp; tmux monitoring on Echo Show 8 Gen 2</sub>
+</p>
 
 ## Installation
 
