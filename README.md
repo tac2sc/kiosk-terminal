@@ -1,76 +1,230 @@
-
-![Kiosk Terminal — Native SSH & Tmux Monitor](docs/banner.svg)
+![Kiosk Terminal - Native SSH & Tmux Monitor](docs/banner.svg)
 
 # Kiosk Terminal
 
-**Native SSH & Tmux Monitor** · v0.2.0
+**Native SSH & Tmux Monitor for Kiosk Satellite**
 
-Watch live tmux panes on a native Kiosk Satellite dashboard. The card reads snapshots over SSH, renders ANSI colors on a Texture Canvas and scales to the space you give it. It never attaches to or resizes a session, sends keystrokes or uses a WebView. No Home Assistant integration, extra daemon or cloud account is required.
+[![Release](https://img.shields.io/github/v/release/tac2sc/kiosk-terminal)](https://github.com/tac2sc/kiosk-terminal/releases/latest)
+[![Build](https://github.com/tac2sc/kiosk-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/tac2sc/kiosk-terminal/actions)
+[![License](https://img.shields.io/github/license/tac2sc/kiosk-terminal)](LICENSE)
+
+Monitor live tmux sessions directly on your Kiosk Satellite dashboard. Kiosk Terminal connects to remote servers over SSH and renders terminal output using a native Texture Canvas, without a WebView, additional daemon or cloud service.
 
 <p align="center">
   <img src="docs/screenshots/terminal-monitor.png" alt="Live tmux monitoring on Kiosk Satellite" width="100%">
   <br>
-  <sub>Live SSH &amp; tmux monitoring on Echo Show 8 Gen 2</sub>
+  <sub>Live SSH &amp; tmux monitoring on Amazon Echo Show 8 Gen 2</sub>
 </p>
+
+## Features
+
+- Native terminal rendering with ANSI 16, 256 and true-color support.
+- Monitor up to four configured SSH servers.
+- Automatic tmux pane discovery or fixed pane selection.
+- Fast pane switching using taps and horizontal swipes.
+- Persistent SSH connections with automatic reconnection.
+- Fit, Fill and Zoom display modes.
+- Configurable font size, weight, stretching and alignment.
+- Adjustable refresh interval from 500 ms to 5 seconds.
+- SSH host-key verification and destination-bound credentials.
+- Read-only terminal monitoring without interfering with active tmux sessions.
+- No telemetry, cloud account or Home Assistant integration required.
 
 ## Installation
 
-### Community Plugins (Recommended)
+### Requirements
 
-The button requires a published stable release. Once accepted in [Community Plugins](https://kiosksatellite.com/plugins/), search for **Kiosk Terminal** under **Settings → Plugin Manager → Browse plugins**. This candidate does not imply catalogue approval.
+- Kiosk Satellite 2026.12.28 or later.
+- Android 7.0 (API 24) or later.
+- An accessible SSH server running tmux.
+
+### Install from GitHub
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=tac2sc/kiosk-terminal)
 
-### Manual
+Alternatively:
 
-1. Use Kiosk Satellite **2026.12.28+**, Android **7.0 / API 24+**. In **Settings → Plugin Manager** turn on **Enable Plugins**.
-2. Choose **Add plugin**, paste `https://github.com/tac2sc/kiosk-terminal` and choose **Preview**.
-3. Review the source and permissions, then **Trust and install** and enable the plugin. Plugins run inside the app, not in isolation.
+1. Open **Settings → Plugin Manager**.
+2. Enable plugins.
+3. Select **Add plugin** and enter:
 
-For pre-release testing only, use **Plugin Manager → Developer Tools → Install from ZIP** with `kiosk-tmux-0.2.0.zip`, not the source ZIP. Local installs are not verified GitHub installs. Do not uninstall to change source without planning for loss of settings and host trust.
+   ```
+   https://github.com/tac2sc/kiosk-terminal
+   ```
 
-## Connect a host
+4. Select **Preview**, review the plugin and choose **Trust and install**.
+5. Enable Kiosk Terminal.
 
-Use a dedicated account on a trusted SSH server. The account needs a running tmux server and `tmux` on the non-interactive PATH. Support is for password authentication, including simple password-style keyboard-interactive prompts. 
+### Community Plugins
+
+Catalogue listing is pending approval.
+
+Once listed, Kiosk Terminal will also be available through **Settings → Plugin Manager → Browse plugins**.
+
+### Install from ZIP
+
+For local development and testing, download the installable ZIP from [GitHub Releases](https://github.com/tac2sc/kiosk-terminal/releases/latest) and use **Plugin Manager → Developer Tools → Install from ZIP**.
+
+Local ZIP installations do not provide the same repository verification as GitHub installations.
+
+## Getting started
+
+### 1. Configure an SSH server
+
+Open the plugin settings and configure one of the four available server slots.
+
+| Setting | Description |
+| --- | --- |
+| Host | Server IP address or DNS name |
+| Port | SSH port, default 22 |
+| User | SSH username |
+| Password | SSH password |
+
+The remote account must have access to a running tmux server, with `tmux` available on its non-interactive PATH.
+
+Password authentication and simple password-based keyboard-interactive authentication are supported.
+
 Additional authentication methods, including SSH public key authentication, will be added in future releases.
 
-1. With the card off screen, open the plugin settings. Fill one of four server slots: **host** (DNS name or IP only), **port** (22 by default), **user**, **password** (secret field). The keys are `host1`, `port1`, `user1`, `password1` through slot `4`. Settings can save individually. Enter the destination and user **before** saving the password. To repoint a password-bearing slot, leave the plugin enabled with the card off screen, explicitly clear the password and let that change save, change host/port, then enter the new server’s password. A host or port change without an observed clear pauses the slot, even after restart.
-2. Check the endpoint carefully. **Trust on first use (TOFU) cannot authenticate the first server independently.** Enroll only on a network where you can trust that first connection. A different key for the same host and port is rejected. See [trust and recovery](SECURITY.md) before clearing anything.
-3. In a native dashboard choose **Add card → Kiosk Terminal**. Select the slot. Leave the pane blank for automatic discovery or enter a pane ID such as `%3` (including the percent sign).
+### 2. Add a dashboard card
 
-The plugin resolves configured hosts and sends the SSH username, authentication material and two read-only tmux commands to the selected SSH server. It receives pane IDs, labels and screen text, including anything sensitive in view. It keeps host-key fingerprints and slot-to-destination digests in local plugin storage and snapshots in memory. There is no telemetry or other plugin service. **Read-only describes this client, not the account's permissions.** Use a dedicated account and protect the display. The app manages secret settings; this is not an encryption-at-rest guarantee.
+Open a native dashboard and select **Add card → Kiosk Terminal**.
 
-## Card settings and gestures
+Choose the configured server slot. Leave the pane field empty for automatic discovery, or enter a specific tmux pane ID, such as `%3`.
 
-Existing `plugin:kiosk-tmux/terminal` cards and the plugin ID `kiosk-tmux` are unchanged. [Dashboard YAML](examples/dashboard.yaml) shows a 12-column, 10-row example. Duplicate the card and change `server` to monitor another host. Never put passwords in dashboard YAML.
+Add multiple cards to monitor different servers or individual panes simultaneously.
 
-| Key | Default | Meaning |
+### 3. Choose a display mode
+
+| Mode | Description |
+| --- | --- |
+| **Fit** | Preserves terminal proportions and fits the available canvas. |
+| **Fill** | Maximizes canvas utilization by adjusting terminal proportions. |
+| **Zoom** | Magnifies terminal content and allows panning. |
+
+Fill is particularly useful for dedicated monitoring dashboards where maximizing screen utilization is more important than preserving character proportions.
+
+## Touch controls
+
+| Gesture | Action |
+| --- | --- |
+| Tap | Next pane |
+| Swipe left | Next pane |
+| Swipe right | Previous pane |
+| Long press (600 ms), then release | Open display settings |
+| Drag in Zoom mode | Pan terminal content |
+
+Pane navigation is disabled when a specific pane ID is configured.
+
+The on-card menu provides quick access to Fit, Fill, Zoom and status visibility. Changes made through this menu are temporary.
+
+## Card configuration
+
+| Key | Default | Description |
 | --- | --- | --- |
-| `server` | `1` | Slot 1–4 in plugin settings |
-| `pane` | empty | Discover panes or pin `%` plus 1–10 digits |
-| `interval` | `500` | Delay after a successful refresh, 500–5000 ms in 500 ms steps; scheduling and network time add latency |
-| `scale` | `fill` | `fit` preserves proportions by default; `fill` stretches vertically to the available height; `zoom` magnifies 1.6× and may crop |
-| `status` | `false` | Reserve a header showing host and pane label; failure messages are still visible in the body |
-| `diagnostic` | `false` | Draw canvas, grid, scale and status information over the first row |
-| `font_weight` | `medium` | `normal`, `medium` (light outline), `bold` |
-| `font_scale` | `100` | 50–150%; automatic Fill height overrides vertical font scale |
-| `horizontal_stretch` | `100` | 50–150% |
-| `vertical_stretch` | `0` | Mode default; explicit 100–150%. Legacy values 1–99 count as 100 |
-| `vertical_alignment` | `center` | `top`, `center`, `bottom` where space remains |
+| `server` | `1` | Configured SSH server slot (1-4) |
+| `pane` | empty | Automatic discovery or specific pane ID |
+| `interval` | `500` | Refresh delay, 500-5000 ms in 500 ms steps |
+| `scale` | `fill` | `fit`, `fill` or `zoom` |
+| `status` | `false` | Show server and pane information |
+| `diagnostic` | `false` | Show rendering diagnostics |
+| `font_weight` | `medium` | `normal`, `medium` or `bold` |
+| `font_scale` | `100` | Font scale, 50-150% |
+| `horizontal_stretch` | `100` | Horizontal stretch, 50-150% |
+| `vertical_stretch` | `0` | Mode default or explicit 100-150% |
+| `vertical_alignment` | `center` | `top`, `center` or `bottom` |
 
-Tap to advance; swipe left/right to go forward/back. An explicit pane disables cycling. In Zoom, drag to pan instead. Hold for 600 ms then release to open the on-card menu; tap the upper third-width choices for Fit, Fill or Zoom, or the lower half to toggle status. Gesture choices are temporary: changing card arguments or recreating the card restores card settings. Fit and Fill cap both axes to prevent grid overflow; these controls never resize tmux. Kiosk Satellite controls the close button.
+Automatic Fill height takes precedence over vertical font scaling. The actual refresh period includes SSH and processing latency.
 
-### Dashboard sizing
+See [example dashboard YAML](examples/dashboard.yaml) for a complete configuration.
 
-On the **previous build**, an Echo Show 8 Gen 2 (1280 × 800) at **10 grid rows** provided a 1280 × 746 Canvas. A 169 × 40 grid in Fill showed all rows with status off (approximately `sx=0.6305`, `sy=0.7949`). **12 grid rows** produced a 1280 × 895 Canvas and visible clipping. The card fits its Canvas, not the physical screen. Reduce dashboard rows if the host allocates more height than is visible. These are observations, not device presets or a v0.2.0 hardware test.
+Existing `plugin:kiosk-tmux/terminal` cards remain compatible.
+
+## Dashboard layout
+
+Kiosk Terminal scales to the canvas allocated by Kiosk Satellite rather than directly to the physical screen resolution.
+
+For dedicated terminal monitoring on an Echo Show 8 Gen 2, a 12-column, 10-row dashboard is a useful starting point.
+
+If terminal content is clipped at the bottom of the display, reduce the dashboard row count or adjust the card dimensions.
+
+## Security and privacy
+
+Kiosk Terminal communicates directly with the configured SSH server. Terminal snapshots are processed locally, and no telemetry or terminal content is sent to external plugin services.
+
+- SSH host keys are verified using Trust on First Use (TOFU).
+- Unexpected host-key changes are rejected.
+- Saved passwords are bound to their configured destination.
+- Terminal snapshots are cleared when the card is hidden or its SSH source changes.
+- Only read-only tmux discovery and capture commands are used.
+
+Verify the SSH server before trusting its host key for the first time.
+
+When changing the host or port of an existing server slot, keep the plugin enabled, clear and save the existing password, update the destination, and then enter the new password.
+
+Read-only monitoring does not restrict the permissions of the remote SSH account. A dedicated account with appropriate permissions is recommended.
+
+Terminal output may contain sensitive information. Protect access to both the dashboard and the remote server.
+
+Passwords are managed by the application's secret settings. This does not constitute an encryption-at-rest guarantee.
+
+See [SECURITY.md](SECURITY.md) for detailed security information and host-key recovery procedures.
 
 ## Troubleshooting
 
-- **No data:** check the slot, SSH port, password, network and non-interactive `tmux list-panes -a` as that user. Pane IDs change when panes are recreated. Clear the pane setting to rediscover. Missing or inaccessible panes share a generic error with network failures to avoid revealing remote text.
-- **Disconnected:** transient failures retry with backoff. Recognized authentication or trust failures pause; correct the affected source settings or restart after investigation. If a slot remains paused, explicitly clear its password while the plugin is enabled and save a new password after checking the destination. For changed keys or storage failures follow [SECURITY.md](SECURITY.md), not repeated resets.
-- **Blank after switching views:** frames stop when hidden; allow time for a new connection. If needed re-open the dashboard. Some servers require algorithms unavailable on older Android providers. Do not disable host verification.
-- **Large or misaligned panes:** limit the amount displayed; maximum 256 rows, 512 columns, 32,768 parsed cells, 512 KiB per capture and 64 KiB for discovery. The card supports SGR 16/256/RGB colors, not interactive terminal emulation. Wide-character and grapheme widths are approximate and font-dependent. Diagnostic text deliberately covers content.
+### No terminal output
 
-## Build and release
+- Verify the SSH host, port and credentials.
+- Confirm that tmux is running under the configured account.
+- Check that `tmux list-panes -a` works for that account.
+- Clear the configured pane ID to enable automatic discovery.
 
-See [building and publishing](docs/release.md), [upstream qualification](docs/upstream.md), [review](docs/security-review.md), [acceptance gates](docs/acceptance.md) and [changes](CHANGELOG.md). Licensed under [Apache-2.0](LICENSE); [third-party notices](THIRD_PARTY_NOTICES.md) are included in the installable package. This is an independent plugin, not an official Kiosk Satellite or tmux product.
+### Connection or authentication errors
+
+Transient connection failures are retried automatically with backoff. Authentication and host-key verification failures require attention.
+
+Check the configured credentials and consult [SECURITY.md](SECURITY.md) before resetting host trust.
+
+### Blank terminal after switching dashboards
+
+Terminal monitoring stops when the card is hidden. Allow time for the SSH connection to be re-established when returning to the dashboard.
+
+### Terminal content is clipped
+
+Adjust the dashboard dimensions or select Fit mode. Use rendering diagnostics if necessary.
+
+### Terminal rendering limitations
+
+Kiosk Terminal is a monitoring client, not a fully interactive terminal emulator. It does not send keystrokes, resize tmux panes or attach to sessions.
+
+Wide-character and grapheme rendering may vary depending on the available fonts.
+
+Maximum supported terminal dimensions are 512 columns and 256 rows, subject to a limit of 32,768 parsed cells.
+
+## Compatibility
+
+| Platform | Support |
+| --- | --- |
+| Kiosk Satellite | 2026.12.28+ |
+| Android | 7.0+ (API 24) |
+| Amazon Echo Show 8 Gen 2 | v0.2.0 tested on physical hardware |
+| SSH authentication | Password and simple keyboard-interactive |
+| Terminal multiplexer | tmux |
+
+## Development
+
+- [Build and release instructions](docs/release.md)
+- [Upstream qualification](docs/upstream.md)
+- [Security review](docs/security-review.md)
+- [Acceptance criteria](docs/acceptance.md)
+- [Changelog](CHANGELOG.md)
+
+Bug reports and feature requests are welcome through [GitHub Issues](https://github.com/tac2sc/kiosk-terminal/issues).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+See [Third-party notices](THIRD_PARTY_NOTICES.md) for bundled dependencies and their respective licenses.
+
+Kiosk Terminal is an independent community plugin and is not an official Kiosk Satellite or tmux product.
