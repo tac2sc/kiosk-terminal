@@ -31,7 +31,8 @@ For pre-release testing only, use **Plugin Manager → Developer Tools → Insta
 
 ## Connect a host
 
-Use a dedicated account on a trusted SSH server. The account needs a running tmux server and `tmux` on the non-interactive PATH. Support is for password authentication, including simple password-style keyboard-interactive prompts, not keys or MFA.
+Use a dedicated account on a trusted SSH server. The account needs a running tmux server and `tmux` on the non-interactive PATH. Support is for password authentication, including simple password-style keyboard-interactive prompts. 
+Additional authentication methods, including SSH public key authentication, will be added in future releases.
 
 1. With the card off screen, open the plugin settings. Fill one of four server slots: **host** (DNS name or IP only), **port** (22 by default), **user**, **password** (secret field). The keys are `host1`, `port1`, `user1`, `password1` through slot `4`. Settings can save individually. Enter the destination and user **before** saving the password. To repoint a password-bearing slot, leave the plugin enabled with the card off screen, explicitly clear the password and let that change save, change host/port, then enter the new server’s password. A host or port change without an observed clear pauses the slot, even after restart.
 2. Check the endpoint carefully. **Trust on first use (TOFU) cannot authenticate the first server independently.** Enroll only on a network where you can trust that first connection. A different key for the same host and port is rejected. See [trust and recovery](SECURITY.md) before clearing anything.
