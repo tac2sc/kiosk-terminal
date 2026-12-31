@@ -1,0 +1,2 @@
+package local.kiosktmux;
+public class AnsiTest {public static void main(String[] args){check(Ansi.parse("\033[31mA\033[0mB").get(0).get(0).fg==Ansi.color(1));check(Ansi.parse("\033[38;2;1;2;3mX").get(0).get(0).fg==0xff010203);check(Ansi.parse("\033[48;5;196mX").get(0).get(0).bg==0xffff0000);check(Ansi.parse("a\nb\n").size()==2);check(Ansi.parse("\033]0;title\007X").get(0).size()==1);System.out.println("ANSI: 5 PASS");}static void check(boolean b){if(!b)throw new AssertionError();}}

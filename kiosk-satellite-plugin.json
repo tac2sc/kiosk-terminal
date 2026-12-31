@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "kiosk-tmux",
+  "name": "Kiosk Tmux",
+  "version": "0.1.5",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.28",
+  "entryClass": "local.kiosktmux.Plugin",
+  "description": "Read-only SSH tmux snapshots",
+  "author": "Kiosk Tmux contributors",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "dashboard.card"
+  ],
+  "settings": [
+    {
+      "key": "host1",
+      "title": "Server 1: host",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "user1",
+      "title": "Server 1: user",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "password1",
+      "title": "Server 1: password",
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "port1",
+      "title": "Server 1: port",
+      "type": "number",
+      "default": 22,
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "input": "field"
+    },
+    {
+      "key": "host2",
+      "title": "Server 2: host",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "user2",
+      "title": "Server 2: user",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "password2",
+      "title": "Server 2: password",
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "port2",
+      "title": "Server 2: port",
+      "type": "number",
+      "default": 22,
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "input": "field"
+    },
+    {
+      "key": "host3",
+      "title": "Server 3: host",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "user3",
+      "title": "Server 3: user",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "password3",
+      "title": "Server 3: password",
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "port3",
+      "title": "Server 3: port",
+      "type": "number",
+      "default": 22,
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "input": "field"
+    },
+    {
+      "key": "host4",
+      "title": "Server 4: host",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "user4",
+      "title": "Server 4: user",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "key": "password4",
+      "title": "Server 4: password",
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "port4",
+      "title": "Server 4: port",
+      "type": "number",
+      "default": 22,
+      "min": 1,
+      "max": 65535,
+      "step": 1,
+      "input": "field"
+    }
+  ],
+  "commands": [],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "terminal",
+        "name": "Tmux Terminal",
+        "description": "Read-only terminal snapshot",
+        "icon": "mdi:console",
+        "group": "information",
+        "template": "cards/terminal.json",
+        "size": {
+          "columns": 12,
+          "rows": 8
+        },
+        "settings": [
+          {
+            "key": "server",
+            "name": "Server",
+            "type": "number",
+            "min": 1,
+            "max": 4,
+            "step": 1,
+            "default": 1
+          },
+          {
+            "key": "pane",
+            "name": "Pane ID (empty = tap to cycle)",
+            "type": "text",
+            "default": ""
+          },
+          {
+            "key": "interval",
+            "name": "Refresh ms",
+            "type": "number",
+            "min": 500,
+            "max": 5000,
+            "step": 500,
+            "default": 500
+          },
+          {
+            "key": "scale",
+            "name": "Scale",
+            "type": "select",
+            "default": "fill",
+            "options": [
+              {
+                "value": "fit",
+                "label": "Fit"
+              },
+              {
+                "value": "fill",
+                "label": "Fill (auto vertical)"
+              },
+              {
+                "value": "zoom",
+                "label": "Zoom"
+              }
+            ]
+          },
+          {
+            "key": "status",
+            "name": "Show status",
+            "type": "switch",
+            "default": false
+          },
+          {
+            "key": "vertical_stretch",
+            "name": "Vertical stretch % (0 = mode default)",
+            "type": "number",
+            "default": 0,
+            "min": 0,
+            "max": 150,
+            "step": 5
+          },
+          {
+            "key": "horizontal_stretch",
+            "name": "Horizontal stretch %",
+            "type": "number",
+            "default": 100,
+            "min": 50,
+            "max": 150,
+            "step": 5
+          },
+          {
+            "key": "font_scale",
+            "name": "Font scale %",
+            "type": "number",
+            "default": 100,
+            "min": 50,
+            "max": 150,
+            "step": 5
+          },
+          {
+            "key": "vertical_alignment",
+            "name": "Vertical alignment",
+            "type": "select",
+            "default": "center",
+            "options": [
+              {
+                "value": "top",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "bottom",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "font_weight",
+            "name": "Font weight",
+            "type": "select",
+            "default": "medium",
+            "options": [
+              {
+                "value": "normal",
+                "label": "Normal"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "diagnostic",
+            "name": "Render diagnostics",
+            "type": "switch",
+            "default": false
+          }
+        ]
+      }
+    ]
+  }
+}
