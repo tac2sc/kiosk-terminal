@@ -1,0 +1,23 @@
+# Native dashboard example. No server credentials belong here.
+views:
+  - title: Terminal
+    path: terminal
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: plugin:kiosk-tmux/terminal
+            grid_options:
+              columns: 12
+              rows: 10
+            server: 1
+            pane: ''
+            interval: 1000
+            scale: fill
+            status: false
+            diagnostic: false
+            font_weight: medium
+            font_scale: 100
+            horizontal_stretch: 100
+            vertical_stretch: 0
+            vertical_alignment: center
