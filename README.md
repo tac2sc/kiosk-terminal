@@ -57,9 +57,7 @@ Alternatively:
 
 ### Community Plugins
 
-Catalogue listing is pending approval.
-
-Once listed, Kiosk Terminal will also be available through **Settings → Plugin Manager → Browse plugins**.
+Kiosk Terminal is available through **Settings → Plugin Manager → Browse plugins**.
 
 ### Install from ZIP
 
